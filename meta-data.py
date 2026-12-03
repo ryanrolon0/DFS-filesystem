@@ -54,10 +54,10 @@ class MetadataTCPHandler(socketserver.BaseRequestHandler):
             self.request.sendall(b"NAK")
             return
 
-        # TODO: Retrieve the available data nodes from the database.
         if db.InsertFile(info[0], info[1]):
-            # TODO: Build and send the put response packet.
-            pass
+            d_nodes = db.GetDataNodes()
+            p.BuildPutResponse(d_nodes)
+            self.request.sendall(p.getEncodedPacket())
         else:
             self.request.sendall(b"DUP")
 

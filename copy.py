@@ -37,7 +37,20 @@ def copyToDFS(address, fname, path):
         sock.sendall(pk.getEncodedPacket())
 
         response = sock.recvfrom(1024)
+        if response == b"NAK":
+            print("Something went wrong")
+            return
+        
         pk.DecodePacket(response)
+
+        uuid_list = []
+        stripe_count = 1
+        d_nodes = pk.getDataNodes()
+
+        for node in d_nodes:
+            stripe = path + ".p" + str(stripe_count)
+
+
     finally:
         sock.close()
     # Read file
