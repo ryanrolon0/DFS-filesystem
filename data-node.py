@@ -49,51 +49,52 @@ def register(meta_ip, meta_port, data_ip, data_port):
 
 class DataNodeTCPHandler(socketserver.BaseRequestHandler):
 
-	def handle_put(self, p):
+    def handle_put(self, p):
+        """Receives a block of data from a copy client, and 
+            saves it with an unique ID.  The ID is sent back to the
+            copy client.
+        """
 
-		"""Receives a block of data from a copy client, and 
-		   saves it with an unique ID.  The ID is sent back to the
-		   copy client.
-		"""
+        fname, fsize = p.getFileInfo()
 
-		fname, fsize = p.getFileInfo()
+        # self.request.send("OK".encode())
 
-		self.request.send("OK".encode())
+        # Generates an unique block id.
+        blockid = str(uuid.uuid1())
 
-		# Generates an unique block id.
-		blockid = str(uuid.uuid1())
-
-
-		# Open the file for the new data block.  
-		# Receive the data block.
-		# Send the block id back
-
-		# Fill code
-
-	def handle_get(self, p):
-		
-		# Get the block id from the packet
-		blockid = p.getBlockID()
+        self.request.sendall(blockid.encode())
 
 
-		# Read the file with the block id data
-		# Send it back to the copy client.
-		
-		# Fill code
+        # Open the file for the new data block.  
+        # Receive the data block.
+        # Send the block id back
 
-	def handle(self):
-		msg = self.request.recv(1024)
-		print(msg, type(msg))
+        # Fill code
 
-		p = Packet()
-		p.DecodePacket(msg)
+    def handle_get(self, p):
 
-		cmd = p.getCommand()
-		if cmd == "put":
-			self.handle_put(p)
+        # Get the block id from the packet
+        blockid = p.getBlockID()
+        self.request.sendall(b"Received")
 
-		elif cmd == "get":
-			self.handle_get(p)
+        # Read the file with the block id data
+        # Send it back to the copy client.
+
+        # Fill code
+
+    def handle(self):
+        msg = self.request.recv(1024)
+        print(msg, type(msg))
+
+        p = Packet()
+        p.DecodePacket(msg)
+
+        cmd = p.getCommand()
+        if cmd == "put":
+            self.handle_put(p)
+
+        elif cmd == "get":
+            self.handle_get(p)
 		
 
 if __name__ == "__main__":

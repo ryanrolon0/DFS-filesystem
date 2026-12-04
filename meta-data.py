@@ -55,29 +55,34 @@ class MetadataTCPHandler(socketserver.BaseRequestHandler):
             return
 
         if db.InsertFile(info[0], info[1]):
-            d_nodes = db.GetDataNodes()
-            p.BuildPutResponse(d_nodes)
-            self.request.sendall(p.getEncodedPacket())
+            pk = Packet()
+            pk.BuildPutResponse(db.GetDataNodes())
+            self.request.sendall(pk.getEncodedPacket())
         else:
             self.request.sendall(b"DUP")
 
     def handle_get(self, db, p):
         """Return the data nodes containing a requested file."""
-        # TODO: Get the file name from p, then query the database for the
-        # file size and metadata-server list.
         fsize = None
+        file = p.getFileName()
+
+        fsize, blocks = db.GetFileInode(file)
 
         if fsize:
-            # TODO: Build the get response packet.
+            p.BuildGetResponse(blocks, fsize)
             self.request.sendall(p.getEncodedPacket())
         else:
             self.request.sendall(b"NFOUND")
 
     def handle_blocks(self, db, p):
         """Add data blocks to the file inode."""
-        # TODO: Get the file name and block list from p, then add the blocks
-        # to the corresponding file inode in the database.
-        pass
+        blocks = p.getDataBlocks()
+        file = p.getFileName()
+
+        if db.AddBlockToInode(file, blocks):
+            self.request.sendall(b"ACK")
+        else:
+            self.request.sendall(b"NAK")
 
     def handle(self):
         # Establish a connection with the local database.

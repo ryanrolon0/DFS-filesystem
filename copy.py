@@ -28,57 +28,98 @@ def copyToDFS(address, fname, path):
     """
 
     # Create a connection to the data server
-    sock = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
-    sock.connect(address)
     # Fill code
     try:
+        sock = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
+        sock.connect(address)
+
         pk = Packet()
         pk.BuildPutPacket(fname, 20)
         sock.sendall(pk.getEncodedPacket())
-
         response = sock.recvfrom(1024)
-        if response == b"NAK":
+        
+        if response[0] == b"NAK":
             print("Something went wrong")
             return
+        elif response[0] == b"DUP":
+            print("Duplicate file")
+            return
         
-        pk.DecodePacket(response)
-
-        uuid_list = []
+        pk.DecodePacket(response[0])
+        sock.close()
+        
+        d_block = []
         stripe_count = 1
         d_nodes = pk.getDataNodes()
-
+        
         for node in d_nodes:
-            stripe = path + ".p" + str(stripe_count)
+            d_sock = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
+            d_sock.connect((node[0], node[1]))
 
+            stripe = path + ".p" + str(stripe_count)
+            pk.BuildPutPacket(stripe, 0);
+            d_sock.sendall(pk.getEncodedPacket())
+
+            uuid = d_sock.recvfrom(1024)
+            uuid = uuid[0].decode()
+            d_block.append((node[0], node[1], uuid))
+            stripe_count += 1
+            d_sock.close()
+
+        sock = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
+        sock.connect(address)
+        
+        pk.BuildDataBlockPacket(fname, d_block)
+        sock.sendall(pk.getEncodedPacket())
+        response = sock.recvfrom(1024)
+
+        if response[0] == b"ACK":
+            print("Success")
+        elif response[0] == b"NAK":
+            print("Error")
 
     finally:
         sock.close()
-    # Read file
-
-    # Fill code
-
-    # Create a Put packet with the fname and the length of the data,
-    # and send it to the metadata server
-
-    # Fill code
-
-    # If no error or file exists:
-    # Get the list of data nodes.
-    # Divide the file into blocks.
-    # Send the blocks to the data servers.
-
-    # Fill code
-
-    # Notify the metadata server where the blocks are saved.
-
-    # Fill code
-
 
 def copyFromDFS(address, fname, path):
     """Contact the metadata server to ask for the file blocks of
     file fname. Get the data blocks from the data nodes.
     Save the data in path.
     """
+    try:
+        sock = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
+        sock.connect(address)
+
+        pk = Packet()
+        pk.BuildGetPacket(fname)
+        sock.sendall(pk.getEncodedPacket())
+        response = sock.recvfrom(1024)
+
+        if response[0] == b"NFOUND":
+            print("File not found")
+            return
+
+        pk.DecodePacket(response[0])
+
+        file_part = pk.getDataNodes()
+
+        for part in file_part:
+            d_sock = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
+            d_sock.connect((part[0], part[1]))
+
+            pk.BuildGetDataBlockPacket(part[2])
+            d_sock.sendall(pk.getEncodedPacket())
+
+            response = d_sock.recvfrom(1024)
+            if response[0] == b"Received":
+                print("Success")
+            else:
+                print("Error")
+
+            d_sock.close()
+
+    finally:
+        sock.close()
 
     # Contact the metadata server to ask for information about fname
 
