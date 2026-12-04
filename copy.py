@@ -13,6 +13,7 @@ import os.path
 
 from Packet import *
 
+FILE_BUFFER = 4096
 
 def usage():
     print("Usage:\n")
@@ -26,7 +27,7 @@ def copyToDFS(address, fname, path):
     get a list of data nodes. Open the file in path to read,
     divide it into blocks, and send them to the data nodes.
     """
-    FILE_BUFFER = 4096
+    
     # Create a connection to the data server
     # Fill code
     try:
@@ -118,20 +119,18 @@ def copyFromDFS(address, fname, path):
 
         file_part = pk.getDataNodes()
 
-        for part in file_part:
-            d_sock = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
-            d_sock.connect((part[0], part[1]))
+        with open(path, "ab") as file:
+            for part in file_part:
+                d_sock = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
+                d_sock.connect((part[0], part[1]))
 
-            pk.BuildGetDataBlockPacket(part[2])
-            d_sock.sendall(pk.getEncodedPacket())
+                pk.BuildGetDataBlockPacket(part[2])
+                d_sock.sendall(pk.getEncodedPacket())
 
-            response = d_sock.recvfrom(1024)
-            if response[0] == b"Received":
-                print("Success")
-            else:
-                print("Error")
+                response = d_sock.recvfrom(FILE_BUFFER)
+                file.write(response[0])
 
-            d_sock.close()
+                d_sock.close()
 
     finally:
         sock.close()

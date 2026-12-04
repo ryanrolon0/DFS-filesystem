@@ -79,7 +79,12 @@ class DataNodeTCPHandler(socketserver.BaseRequestHandler):
 
         # Get the block id from the packet
         blockid = p.getBlockID()
-        self.request.sendall(b"Received")
+        # self.request.sendall(b"Received")
+
+        slash = '/' if DATA_PATH[-1] != '/' else ''
+
+        with open(DATA_PATH + slash + blockid, "rb") as block:
+            self.request.sendall(block.read())
 
         # Read the file with the block id data
         # Send it back to the copy client.

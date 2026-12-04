@@ -1,6 +1,9 @@
 .vscode/
 __pycache__/
+out/
 dumb.py
 hola.txt
 dfs.db
 blocks/
+cleanup.sh
+.gitignore
