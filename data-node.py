@@ -54,17 +54,21 @@ class DataNodeTCPHandler(socketserver.BaseRequestHandler):
             saves it with an unique ID.  The ID is sent back to the
             copy client.
         """
+        FILE_BUFFER = 4096
 
-        fname, fsize = p.getFileInfo()
-
-        # self.request.send("OK".encode())
+        self.request.send("OK".encode())
 
         # Generates an unique block id.
         blockid = str(uuid.uuid1())
 
+        stripe = self.request.recvfrom(FILE_BUFFER)
+
+        slash = '/' if DATA_PATH[-1] != '/' else ''
+
+        with open(DATA_PATH + slash + blockid, "wb") as block:
+            block.write(stripe[0])
+
         self.request.sendall(blockid.encode())
-
-
         # Open the file for the new data block.  
         # Receive the data block.
         # Send the block id back

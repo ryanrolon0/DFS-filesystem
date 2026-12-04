@@ -26,7 +26,7 @@ def copyToDFS(address, fname, path):
     get a list of data nodes. Open the file in path to read,
     divide it into blocks, and send them to the data nodes.
     """
-
+    FILE_BUFFER = 4096
     # Create a connection to the data server
     # Fill code
     try:
@@ -49,22 +49,37 @@ def copyToDFS(address, fname, path):
         sock.close()
         
         d_block = []
-        stripe_count = 1
         d_nodes = pk.getDataNodes()
-        
-        for node in d_nodes:
+        node = 0
+
+        from_file = open(path, "rb")
+        while True:
+            stripe = from_file.read(FILE_BUFFER)
+
+            if stripe == b'':
+                break
+
             d_sock = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
-            d_sock.connect((node[0], node[1]))
+            d_sock.connect((d_nodes[node][0], d_nodes[node][1]))
 
-            stripe = path + ".p" + str(stripe_count)
-            pk.BuildPutPacket(stripe, 0);
+            pk.BuildCommand("put")
             d_sock.sendall(pk.getEncodedPacket())
+            response = d_sock.recvfrom(1024)
 
-            uuid = d_sock.recvfrom(1024)
-            uuid = uuid[0].decode()
-            d_block.append((node[0], node[1], uuid))
-            stripe_count += 1
+            if response[0] != b"OK":
+                print("Error")
+                return
+
+            d_sock.sendall(stripe)
+            response = d_sock.recvfrom(1024)
+            uuid = response[0].decode()
+            d_block.append((d_nodes[node][0], d_nodes[node][1], uuid))
+
+            node = (node + 1) % len(d_nodes)
+
             d_sock.close()
+
+        from_file.close()
 
         sock = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
         sock.connect(address)
