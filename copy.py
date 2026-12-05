@@ -34,8 +34,11 @@ def copyToDFS(address, fname, path):
         sock = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
         sock.connect(address)
 
+        file = open(path, "rb")
+        contents = file.read()
+
         pk = Packet()
-        pk.BuildPutPacket(fname, 20)
+        pk.BuildPutPacket(fname, len(contents))
         sock.sendall(pk.getEncodedPacket())
         response = sock.recvfrom(1024)
         
@@ -48,22 +51,18 @@ def copyToDFS(address, fname, path):
         
         pk.DecodePacket(response[0])
         sock.close()
-        
+
         d_block = []
         d_nodes = pk.getDataNodes()
-        node = 0
+        stripe_size = len(contents) // len(d_nodes)
+        index_first = 0
+        index_last = stripe_size
 
-        from_file = open(path, "rb")
-        while True:
-            stripe = from_file.read(FILE_BUFFER)
-
-            if stripe == b'':
-                break
-
+        for node in d_nodes:
             d_sock = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
-            d_sock.connect((d_nodes[node][0], d_nodes[node][1]))
+            d_sock.connect((node[0], node[1]))
 
-            pk.BuildCommand("put")
+            pk.BuildPutPacket(fname, len(contents))
             d_sock.sendall(pk.getEncodedPacket())
             response = d_sock.recvfrom(1024)
 
@@ -71,16 +70,21 @@ def copyToDFS(address, fname, path):
                 print("Error")
                 return
 
-            d_sock.sendall(stripe)
+            if node == d_nodes[-1]:
+                d_sock.sendall(contents[index_first:])
+            else:
+                d_sock.sendall(contents[index_first:index_last])
+
             response = d_sock.recvfrom(1024)
             uuid = response[0].decode()
-            d_block.append((d_nodes[node][0], d_nodes[node][1], uuid))
+            d_block.append((node[0], node[1], uuid))
 
-            node = (node + 1) % len(d_nodes)
+            index_first += stripe_size
+            index_last += stripe_size
 
             d_sock.close()
 
-        from_file.close()
+        file.close()
 
         sock = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
         sock.connect(address)
@@ -118,8 +122,9 @@ def copyFromDFS(address, fname, path):
         pk.DecodePacket(response[0])
 
         file_part = pk.getDataNodes()
+        file_size = pk.getFileSize()
 
-        with open(path, "ab") as file:
+        with open(path, "wb") as file:
             for part in file_part:
                 d_sock = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
                 d_sock.connect((part[0], part[1]))
@@ -127,7 +132,7 @@ def copyFromDFS(address, fname, path):
                 pk.BuildGetDataBlockPacket(part[2])
                 d_sock.sendall(pk.getEncodedPacket())
 
-                response = d_sock.recvfrom(FILE_BUFFER)
+                response = d_sock.recvfrom(file_size)
                 file.write(response[0])
 
                 d_sock.close()

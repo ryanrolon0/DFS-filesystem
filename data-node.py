@@ -54,14 +54,14 @@ class DataNodeTCPHandler(socketserver.BaseRequestHandler):
             saves it with an unique ID.  The ID is sent back to the
             copy client.
         """
-        FILE_BUFFER = 4096
+        fname, fsize = p.getFileInfo()
 
         self.request.send("OK".encode())
 
         # Generates an unique block id.
         blockid = str(uuid.uuid1())
 
-        stripe = self.request.recvfrom(FILE_BUFFER)
+        stripe = self.request.recvfrom(fsize)
 
         slash = '/' if DATA_PATH[-1] != '/' else ''
 

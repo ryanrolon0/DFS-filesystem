@@ -7,3 +7,4 @@ dfs.db
 blocks/
 cleanup.sh
 .gitignore
+temp/

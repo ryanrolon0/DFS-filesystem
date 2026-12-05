@@ -102,6 +102,10 @@ class Packet:
         """Return the list of data servers."""
         return self.packet.get("servers")
 
+    # My defined function
+    def getFileSize(self):
+        return self.packet.get("fsize")
+
     def getDataBlocks(self):
         """Return the list of data blocks."""
         return self.packet.get("blocks")
