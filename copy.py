@@ -41,8 +41,12 @@ def copyToDFS(address, fname, path):
         pk.BuildPutPacket(fname, len(contents))
         sock.sendall(pk.getEncodedPacket())
         response = sock.recvfrom(1024)
+
+        if response[0] == b"NOP":
+            print("Data nodes must be even for RAID functionality")
+            return
         
-        if response[0] == b"NAK":
+        elif response[0] == b"NAK":
             print("Something went wrong")
             return
         elif response[0] == b"DUP":
@@ -54,13 +58,13 @@ def copyToDFS(address, fname, path):
 
         d_block = []
         d_nodes = pk.getDataNodes()
-        stripe_size = len(contents) // len(d_nodes)
+        stripe_size = len(contents) // (len(d_nodes) // 2)
         index_first = 0
         index_last = stripe_size
 
-        for node in d_nodes:
+        for i in range(len(d_nodes)):
             d_sock = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
-            d_sock.connect((node[0], node[1]))
+            d_sock.connect((d_nodes[i][0], d_nodes[i][1]))
 
             pk.BuildPutPacket(fname, len(contents))
             d_sock.sendall(pk.getEncodedPacket())
@@ -70,17 +74,18 @@ def copyToDFS(address, fname, path):
                 print("Error")
                 return
 
-            if node == d_nodes[-1]:
+            if i + 2 >= len(d_nodes):
                 d_sock.sendall(contents[index_first:])
             else:
                 d_sock.sendall(contents[index_first:index_last])
 
             response = d_sock.recvfrom(1024)
             uuid = response[0].decode()
-            d_block.append((node[0], node[1], uuid))
+            d_block.append((d_nodes[i][0], d_nodes[i][1], uuid))
 
-            index_first += stripe_size
-            index_last += stripe_size
+            if i % 2 == 1:
+                index_first += stripe_size
+                index_last += stripe_size
 
             d_sock.close()
 
@@ -125,6 +130,7 @@ def copyFromDFS(address, fname, path):
         file_size = pk.getFileSize()
 
         with open(path, "wb") as file:
+            """
             for part in file_part:
                 d_sock = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
                 d_sock.connect((part[0], part[1]))
@@ -136,22 +142,28 @@ def copyFromDFS(address, fname, path):
                 file.write(response[0])
 
                 d_sock.close()
+            """
+            for i in range(0, len(file_part), 2):
+                except_flag = 0
+                d_sock = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
+                try:
+                    d_sock.connect((file_part[i][0], file_part[i][1]))
+
+                except ConnectionRefusedError:
+                    except_flag = 1
+                    d_sock.connect((file_part[i + except_flag][0], file_part[i + except_flag][1]))
+
+                finally:
+                    pk.BuildGetDataBlockPacket(file_part[i + except_flag][2])
+                    d_sock.sendall(pk.getEncodedPacket())
+    
+                    response = d_sock.recvfrom(file_size)
+                    file.write(response[0])
+
+                    d_sock.close()
 
     finally:
         sock.close()
-
-    # Contact the metadata server to ask for information about fname
-
-    # Fill code
-
-    # If there is no error response, retrieve the data blocks
-
-    # Fill code
-
-    # Save the file
-
-    # Fill code
-
 
 if __name__ == "__main__":
     # client("localhost", 8000)

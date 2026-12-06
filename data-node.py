@@ -69,11 +69,6 @@ class DataNodeTCPHandler(socketserver.BaseRequestHandler):
             block.write(stripe[0])
 
         self.request.sendall(blockid.encode())
-        # Open the file for the new data block.  
-        # Receive the data block.
-        # Send the block id back
-
-        # Fill code
 
     def handle_get(self, p):
 
@@ -85,11 +80,6 @@ class DataNodeTCPHandler(socketserver.BaseRequestHandler):
 
         with open(DATA_PATH + slash + blockid, "rb") as block:
             self.request.sendall(block.read())
-
-        # Read the file with the block id data
-        # Send it back to the copy client.
-
-        # Fill code
 
     def handle(self):
         msg = self.request.recv(1024)

@@ -50,6 +50,12 @@ class MetadataTCPHandler(socketserver.BaseRequestHandler):
     def handle_put(self, db, p):
         """Insert a new file into the database and return data nodes."""
         info = p.getFileInfo()
+        nodes = db.GetDataNodes()
+        
+        if len(nodes) % 2 == 1:
+            self.request.sendall(b"NOP")
+            return
+        
         if info is None:
             self.request.sendall(b"NAK")
             return

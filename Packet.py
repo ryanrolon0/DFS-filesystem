@@ -102,7 +102,7 @@ class Packet:
         """Return the list of data servers."""
         return self.packet.get("servers")
 
-    # My defined function
+    # My defined function for fetching file size
     def getFileSize(self):
         return self.packet.get("fsize")
 
