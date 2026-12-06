@@ -130,27 +130,15 @@ def copyFromDFS(address, fname, path):
         file_size = pk.getFileSize()
 
         with open(path, "wb") as file:
-            """
-            for part in file_part:
-                d_sock = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
-                d_sock.connect((part[0], part[1]))
-
-                pk.BuildGetDataBlockPacket(part[2])
-                d_sock.sendall(pk.getEncodedPacket())
-
-                response = d_sock.recvfrom(file_size)
-                file.write(response[0])
-
-                d_sock.close()
-            """
             for i in range(0, len(file_part), 2):
-                except_flag = 0
-                d_sock = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
                 try:
+                    except_flag = 0
+                    d_sock = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
                     d_sock.connect((file_part[i][0], file_part[i][1]))
 
                 except ConnectionRefusedError:
                     except_flag = 1
+                    d_sock = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
                     d_sock.connect((file_part[i + except_flag][0], file_part[i + except_flag][1]))
 
                 finally:

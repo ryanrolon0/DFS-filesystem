@@ -8,3 +8,4 @@ blocks/
 cleanup.sh
 .gitignore
 temp/
+.DS_Store
