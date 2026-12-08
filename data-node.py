@@ -56,7 +56,7 @@ class DataNodeTCPHandler(socketserver.BaseRequestHandler):
 
     def handle_put(self, p):
         """Receives a block of data from a copy client, and 
-            saves it with an unique ID.  The ID is sent back to the
+            saves it with an unique ID. The ID is sent back to the
             copy client.
         """
         # Gets the file size and sends a message to send the file stripe content
