@@ -9,7 +9,7 @@ import socket
 
 from Packet import *
 
-
+# Predefined
 def usage():
     print("Usage: python {} <server>:<port, default=8000>".format(sys.argv[0]))
     sys.exit(0)
@@ -20,15 +20,18 @@ def client(ip, port):
     sock.connect((ip, port))
 
     try:
+        # Send message to metadata server to fetch the list of files
         pk = Packet()
         pk.BuildListPacket()
         sock.sendall(pk.getEncodedPacket())
         response = sock.recv(1024)
 
+        # Exit if something is wrong
         if response == b"NAK":
             print("Something went wrong")
             return
 
+        # Extract the list of files and print the names and file size
         pk.DecodePacket(response)
         filesArr = pk.getFileArray()
         for files in filesArr:
@@ -37,6 +40,7 @@ def client(ip, port):
     finally:
         sock.close()
 
+# Predefined skeleton
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         usage()
